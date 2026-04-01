@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'org.computegrid'
+version = '0.1.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.16.1'
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.16.1'
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs += [
+        '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED',
+        '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+        '--add-opens', 'java.base/java.io=ALL-UNNAMED'
+    ]
+}
+
+tasks.withType(JavaExec).configureEach {
+    jvmArgs += [
+        '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED',
+        '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+        '--add-opens', 'java.base/java.io=ALL-UNNAMED'
+    ]
+}
+
+task startCoordinator(type: JavaExec) {
+    group = 'application'
+    description = 'Launches the coordinator node'
+    mainClass.set('computing.coordinator.Coordinator')
+    classpath = sourceSets.main.runtimeClasspath
+}
+
+task startNode(type: JavaExec) {
+    group = 'application'
+    description = 'Launches a compute node'
+    mainClass.set('computing.node.ComputeNode')
+    classpath = sourceSets.main.runtimeClasspath
+}
+
+task startClient(type: JavaExec) {
+    group = 'application'
+    description = 'Runs the demo client'
+    mainClass.set('computing.core.GridClient')
+    classpath = sourceSets.main.runtimeClasspath
+}
