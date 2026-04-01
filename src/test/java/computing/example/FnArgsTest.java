@@ -273,4 +273,131 @@ public class FnArgsTest {
         assertTrue(results.contains(36));
         assertTrue(results.contains(16));
     }
+
+    static Integer typedDouble(Integer x) { return x * 2; }
+    static Integer typedSum(Integer a, Integer b) { return a + b; }
+    static String typedGreet(String name, Integer age, Boolean vip) {
+        return name + " (" + age + ")" + (vip ? " ★" : "");
+    }
+    static Double typedWeighted(Double v1, Double w1, Double v2, Double w2) {
+        return v1 * w1 + v2 * w2;
+    }
+    static String typedAddress(String first, String last, String city, String state, String zip) {
+        return first + " " + last + ", " + city + ", " + state + " " + zip;
+    }
+    static Double typedPolynomial(Double a, Double b, Double c, Double d, Double e, Double x) {
+        return a * Math.pow(x, 4) + b * Math.pow(x, 3) + c * x * x + d * x + e;
+    }
+    static String typedFullRecord(String name, String dept, Integer age, Double salary,
+                                  Boolean active, String city, String role) {
+        return name + "|" + dept + "|" + age + "|" + salary + "|" + active + "|" + city + "|" + role;
+    }
+    static Double typedProductTotal(Product product, Integer qty, Double discount) {
+        return product.price() * qty * (1.0 - discount);
+    }
+    static String typedMatchSkills(Employee emp, ProjectTask task) {
+        long matched = task.requiredSkills().stream().filter(emp.skills()::contains).count();
+        return emp.name() + ": " + matched + "/" + task.requiredSkills().size();
+    }
+
+    @Test
+    void fnOf1_oneParam() throws Exception {
+        List<Integer> results = grid.submit(Fn.of(FnArgsTest::typedDouble), List.of(
+                Args.of(5), Args.of(10), Args.of(-3)
+        ));
+        assertEquals(3, results.size());
+        assertTrue(results.contains(10));
+        assertTrue(results.contains(20));
+        assertTrue(results.contains(-6));
+    }
+
+    @Test
+    void fnOf2_twoParams() throws Exception {
+        List<Integer> results = grid.submit(Fn.of(FnArgsTest::typedSum), List.of(
+                Args.of(1, 2), Args.of(10, 20)
+        ));
+        assertEquals(2, results.size());
+        assertTrue(results.contains(3));
+        assertTrue(results.contains(30));
+    }
+
+    @Test
+    void fnOf3_threeParams() throws Exception {
+        List<String> results = grid.submit(Fn.of(FnArgsTest::typedGreet), List.of(
+                Args.of("Alice", 30, true), Args.of("Bob", 25, false)
+        ));
+        assertEquals(2, results.size());
+        assertTrue(results.contains("Alice (30) ★"));
+        assertTrue(results.contains("Bob (25)"));
+    }
+
+    @Test
+    void fnOf4_fourParams() throws Exception {
+        List<Double> results = grid.submit(Fn.of(FnArgsTest::typedWeighted), List.of(
+                Args.of(100.0, 0.7, 80.0, 0.3),
+                Args.of(50.0, 0.5, 90.0, 0.5)
+        ));
+        assertEquals(2, results.size());
+        assertEquals(94.0, results.get(results.indexOf(94.0)), 0.01);
+        assertEquals(70.0, results.get(results.indexOf(70.0)), 0.01);
+    }
+
+    @Test
+    void fnOf5_fiveParams() throws Exception {
+        List<String> results = grid.submit(Fn.of(FnArgsTest::typedAddress), List.of(
+                Args.of("John", "Doe", "New York", "NY", "10001"),
+                Args.of("Jane", "Smith", "LA", "CA", "90001")
+        ));
+        assertEquals(2, results.size());
+        assertTrue(results.contains("John Doe, New York, NY 10001"));
+        assertTrue(results.contains("Jane Smith, LA, CA 90001"));
+    }
+
+    @Test
+    void fnOf6_sixParams() throws Exception {
+        List<Double> results = grid.submit(Fn.of(FnArgsTest::typedPolynomial), List.of(
+                Args.of(1.0, 0.0, -1.0, 2.0, 3.0, 2.0),
+                Args.of(0.0, 0.0, 1.0, 0.0, 0.0, 5.0)
+        ));
+        assertEquals(2, results.size());
+        assertEquals(19.0, results.get(results.indexOf(19.0)), 0.01);
+        assertEquals(25.0, results.get(results.indexOf(25.0)), 0.01);
+    }
+
+    @Test
+    void fnOf7_sevenParams() throws Exception {
+        List<String> results = grid.submit(Fn.of(FnArgsTest::typedFullRecord), List.of(
+                Args.of("Alice", "Engineering", 30, 120000.0, true, "NYC", "Lead"),
+                Args.of("Bob", "Marketing", 25, 90000.0, false, "LA", "Junior")
+        ));
+        assertEquals(2, results.size());
+        assertTrue(results.contains("Alice|Engineering|30|120000.0|true|NYC|Lead"));
+        assertTrue(results.contains("Bob|Marketing|25|90000.0|false|LA|Junior"));
+    }
+
+    @Test
+    void fnOf3_customClassParams() throws Exception {
+        List<Double> results = grid.submit(Fn.of(FnArgsTest::typedProductTotal), List.of(
+                Args.of(new Product("SSD", 100.0, 1), 3, 0.1),
+                Args.of(new Product("RAM", 50.0, 1), 4, 0.25)
+        ));
+        assertEquals(2, results.size());
+        assertEquals(270.0, results.get(results.indexOf(270.0)), 0.01);
+        assertEquals(150.0, results.get(results.indexOf(150.0)), 0.01);
+    }
+
+    @Test
+    void fnOf2_twoCustomClasses() throws Exception {
+        List<String> results = grid.submit(Fn.of(FnArgsTest::typedMatchSkills), List.of(
+                Args.of(
+                        new Employee("Alice", "Dev", 100000, List.of("Java", "Spring", "Docker")),
+                        new ProjectTask("API", List.of("Java", "Docker", "K8s"), 8, 30)),
+                Args.of(
+                        new Employee("Bob", "Data", 110000, List.of("Python", "SQL", "Spark")),
+                        new ProjectTask("ETL", List.of("Python", "Spark", "Airflow"), 6, 20))
+        ));
+        assertEquals(2, results.size());
+        assertTrue(results.contains("Alice: 2/3"));
+        assertTrue(results.contains("Bob: 2/3"));
+    }
 }
